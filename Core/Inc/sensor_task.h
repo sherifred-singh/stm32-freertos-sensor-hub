@@ -22,3 +22,4 @@ void SensorTask_Init(void);
 void SensorTask_Entry(void *argument);
 
 #endif /* SENSOR_TASK_H */
+/* STM32 FreeRTOS Producer-Consumer Sensor Hub - Real-Time Inter-Task Communication */
