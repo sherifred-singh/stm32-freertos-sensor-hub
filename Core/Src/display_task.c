@@ -1,32 +1,45 @@
 ﻿/**
  * @file display_task.c
  * @brief Implementation of FreeRTOS Consumer Task.
- * @author Sherifred Singh
+ * @author S. Sherifred Singh
  */
 
 #include "display_task.h"
-#include "sensor_task.h"
-#include <stdio.h>
+#include <string.h>
 
-void DisplayTask_Init(void) {
-    /* Initialize Display / UART Telemetry */
+void DisplayTask_Init(display_stats_t *stats)
+{
+    if (NULL == stats) {
+        return;
+    }
+    memset(stats, 0, sizeof(*stats));
+    stats->max_temp_x10 = -32768;
 }
 
-void DisplayTask_Entry(void *argument) {
-    (void)argument;
-    sensor_packet_t rx_packet;
-
-    for (;;) {
-        /* In real hardware:
-           if (xQueueReceive(xSensorQueue, &rx_packet, portMAX_DELAY) == pdTRUE) {
-               printf("[TELEMETRY] T: %d.%d C | P: %d kPa | H: %d %%\n",
-                      rx_packet.temperature_celsius_x10 / 10,
-                      rx_packet.temperature_celsius_x10 % 10,
-                      rx_packet.pressure_kpa_x10 / 10,
-                      rx_packet.humidity_percent);
-           }
-        */
-        (void)rx_packet;
-        break;
+bool DisplayTask_Step(rtos_queue_t *q,
+                      rtos_wdg_supervisor_t *wdg,
+                      display_stats_t *stats)
+{
+    if ((NULL == q) || (NULL == stats)) {
+        return false;
     }
+
+    sensor_packet_t rx_pkt;
+    if (!RTOS_QueueReceive(q, &rx_pkt)) {
+        return false;
+    }
+
+    stats->frames_received++;
+    stats->last_packet = rx_pkt;
+    if (rx_pkt.sensor_fault) {
+        stats->fault_count++;
+    }
+    if (rx_pkt.temperature_celsius_x10 > stats->max_temp_x10) {
+        stats->max_temp_x10 = rx_pkt.temperature_celsius_x10;
+    }
+
+    if (NULL != wdg) {
+        RTOS_WdgCheckIn(wdg, WDG_BIT_DISPLAY);
+    }
+    return true;
 }

@@ -1,25 +1,23 @@
 ﻿/**
  * @file sensor_task.h
  * @brief FreeRTOS Sensor Producer Task & IPC Structures.
- * @author Sherifred Singh
+ * @author S. Sherifred Singh
  */
 
 #ifndef SENSOR_TASK_H
 #define SENSOR_TASK_H
 
-#include <stdint.h>
-#include <stdbool.h>
+#include "rtos_ipc.h"
 
-typedef struct {
-    uint32_t timestamp_ms;
-    int16_t temperature_celsius_x10;
-    uint16_t pressure_kpa_x10;
-    uint8_t humidity_percent;
-    bool sensor_fault;
-} sensor_packet_t;
+#define TASK_ID_SENSOR   1U
+#define TASK_PRIO_SENSOR 3U
+#define WDG_BIT_SENSOR   (1U << 0U)
 
 void SensorTask_Init(void);
-void SensorTask_Entry(void *argument);
+bool SensorTask_Step(rtos_queue_t *q,
+                     rtos_mutex_t *i2c_mtx,
+                     rtos_wdg_supervisor_t *wdg,
+                     uint32_t tick_ms,
+                     bool inject_fault);
 
 #endif /* SENSOR_TASK_H */
-/* STM32 FreeRTOS Producer-Consumer Sensor Hub - Real-Time Inter-Task Communication */

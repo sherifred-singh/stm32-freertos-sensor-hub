@@ -1,37 +1,45 @@
 ﻿/**
  * @file sensor_task.c
  * @brief Implementation of FreeRTOS Sensor Producer Task.
- * @author Sherifred Singh
+ * @author S. Sherifred Singh
  */
 
 #include "sensor_task.h"
-#include <stdio.h>
 
-/* Simulated FreeRTOS Queue Handle */
-extern void* xSensorQueue;
+static uint32_t s_sample_seq = 0U;
 
-void SensorTask_Init(void) {
-    /* Initialize sensor hardware peripherals (I2C/SPI/ADC) */
+void SensorTask_Init(void)
+{
+    s_sample_seq = 0U;
 }
 
-void SensorTask_Entry(void *argument) {
-    (void)argument;
-    sensor_packet_t packet;
-    uint32_t tick = 0;
-
-    for (;;) {
-        /* Read physical sensor signals (simulated) */
-        packet.timestamp_ms = tick * 500;
-        packet.temperature_celsius_x10 = 245 + (tick % 20); /* 24.5°C to 26.5°C */
-        packet.pressure_kpa_x10 = 1013;
-        packet.humidity_percent = 55;
-        packet.sensor_fault = false;
-
-        /* Send packet to Queue (Wait max 10 ticks if full) */
-        /* In real hardware: xQueueSend(xSensorQueue, &packet, 10); */
-        
-        tick++;
-        /* vTaskDelay(pdMS_TO_TICKS(500)); */
-        break;
+bool SensorTask_Step(rtos_queue_t *q,
+                     rtos_mutex_t *i2c_mtx,
+                     rtos_wdg_supervisor_t *wdg,
+                     uint32_t tick_ms,
+                     bool inject_fault)
+{
+    if ((NULL == q) || (NULL == i2c_mtx)) {
+        return false;
     }
+
+    if (!RTOS_MutexLock(i2c_mtx, TASK_ID_SENSOR, TASK_PRIO_SENSOR)) {
+        return false;
+    }
+
+    sensor_packet_t pkt;
+    pkt.timestamp_ms = tick_ms;
+    pkt.temperature_celsius_x10 = (int16_t)(245 + (int16_t)((s_sample_seq % 20U) * 2U));
+    pkt.pressure_kpa_x10 = (uint16_t)(1013U + (s_sample_seq % 5U));
+    pkt.humidity_percent = (uint8_t)(52U + (s_sample_seq % 8U));
+    pkt.sensor_fault = inject_fault;
+    s_sample_seq++;
+
+    (void)RTOS_MutexUnlock(i2c_mtx, TASK_ID_SENSOR);
+
+    bool queued = RTOS_QueueSend(q, &pkt);
+    if (NULL != wdg) {
+        RTOS_WdgCheckIn(wdg, WDG_BIT_SENSOR);
+    }
+    return queued;
 }
