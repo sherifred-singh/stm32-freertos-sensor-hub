@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file sensor_task.h
  * @brief FreeRTOS Sensor Producer Task & IPC Structures.
  * @author S. Sherifred Singh

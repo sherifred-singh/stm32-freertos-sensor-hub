@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file display_task.c
  * @brief Implementation of FreeRTOS Consumer Task.
  * @author S. Sherifred Singh

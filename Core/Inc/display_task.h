@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file display_task.h
  * @brief FreeRTOS Consumer / Display & Diagnostics Task.
  * @author S. Sherifred Singh

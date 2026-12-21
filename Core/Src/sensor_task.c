@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file sensor_task.c
  * @brief Implementation of FreeRTOS Sensor Producer Task.
  * @author S. Sherifred Singh

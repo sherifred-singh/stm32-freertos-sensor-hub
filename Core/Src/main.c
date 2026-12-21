@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file main.c
  * @brief STM32 FreeRTOS Sensor Hub -- Deterministic C99 Integration & Verification.
  * @author S. Sherifred Singh
